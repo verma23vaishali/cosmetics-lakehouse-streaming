@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: cosmetics-lakehouse-streaming
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Install dependencies
+        run: pip install pyspark==3.5.1 delta-spark==3.2.0 kafka-python==2.0.2 pandas==2.2.2 numpy==1.26.4 scikit-learn==1.5.0 pyarrow==16.1.0 matplotlib==3.9.0 seaborn==0.13.2 pytest==8.2.2
+      - name: Run unit tests
+        run: python -m pytest tests/ -v
