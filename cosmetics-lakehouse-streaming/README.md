@@ -51,14 +51,14 @@ Python, PySpark, Apache Kafka, Delta Lake, Apache Airflow, Databricks
 
 ## Results Snapshot
 
-Run on the included 450K-row sample (Dec 1-4, 2019), 425,482 rows after
+Run on the included 225K-row sample (Dec 1-4, 2019), 222,631 rows after
 the DQ gate promoted clean records to Silver:
 
 | Data Quality | Anomaly Detection |
 |---|---|
-| 24,413 exact-duplicate rows quarantined (5.4% of Bronze) | 103,071 total sessions, 24,534 scorable (3+ events) |
-| 118 rows missing `user_session` quarantined | 2,737 (11.2%) flagged by at least one method |
-| 98.2% of events have no `category_code` | 230 (0.9%) flagged by **both** methods |
+| 2,314 exact-duplicate rows quarantined (1.0% of Bronze) | 65,957 total sessions, 16,006 scorable (3+ events) |
+| 57 rows missing `user_session` quarantined | 1,950 (12.2%) flagged by at least one method |
+| 98.3% of events have no `category_code` | 185 (1.2%) flagged by **both** methods |
 
 
 ## Project Structure
@@ -88,7 +88,7 @@ cosmetics-lakehouse-streaming/
 ├── docker/
 │   ├── docker-compose.yml            # Kafka, Zookeeper, Spark, Airflow
 │   └── Dockerfile
-├── data/raw_sample/                  # 450K-row sample (Dec 1-4 2019) shipped with the repo
+├── data/raw_sample/                  # 225K-row sample (Dec 1-4 2019) shipped with the repo
 ├── tests/                            # 29 pytest unit tests
 ├── reports/
 │   ├── generate_eda_report.py
