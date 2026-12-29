@@ -8,7 +8,10 @@ source of truth shared by the Kafka producer, the Structured Streaming job, the
 batch ingestion path, and the Silver/Gold transforms so that all four stay in sync.
 """
 
+from pyspark.sql import DataFrame
+from pyspark.sql.functions import col, lit
 from pyspark.sql.types import (
+    IntegerType,
     StructType,
     StructField,
     StringType,
@@ -46,6 +49,34 @@ KAFKA_ENVELOPE_SCHEMA = StructType(
     ]
 )
 
+# The Bronze *table*: source columns plus ingestion metadata. Both ingestion
+# paths write exactly these columns, so Delta's schema enforcement accepts
+# either one. The Kafka columns are null on batch/backfill rows.
+BRONZE_TABLE_SCHEMA = StructType(
+    BRONZE_EVENT_SCHEMA.fields
+    + [
+        StructField("source_file", StringType(), True),
+        StructField("produced_at", StringType(), True),
+        StructField("kafka_partition", IntegerType(), True),
+        StructField("kafka_offset", LongType(), True),
+        StructField("ingest_ts", TimestampType(), True),
+        StructField("batch_id", LongType(), True),
+    ]
+)
+
+
+def to_bronze_table(df: DataFrame) -> DataFrame:
+    """Put df into the Bronze table's column order and types; absent columns become null."""
+    return df.select(
+        [
+            (col(f.name) if f.name in df.columns else lit(None))
+            .cast(f.dataType)
+            .alias(f.name)
+            for f in BRONZE_TABLE_SCHEMA.fields
+        ]
+    )
+
+
 VALID_EVENT_TYPES = {"view", "cart", "remove_from_cart", "purchase"}
 
 # ---------------------------------------------------------------------------
@@ -72,6 +103,7 @@ SILVER_EVENT_SCHEMA = StructType(
 BRONZE_PATH = "data/bronze/events"
 SILVER_PATH = "data/silver/events"
 QUARANTINE_PATH = "data/quarantine/events"
+KAFKA_DLQ_PATH = "data/quarantine/kafka_dlq"
 GOLD_PATH_PREFIX = "data/gold"
 CHECKPOINT_ROOT = "data/_checkpoints"
 
@@ -87,5 +119,4 @@ import os
 TABLE_FORMAT = os.environ.get("LAKEHOUSE_FORMAT", "parquet")
 
 KAFKA_TOPIC = "cosmetics-shop-events"
-KAFKA_DLQ_TOPIC = "cosmetics-shop-events-dlq"
 KAFKA_BOOTSTRAP_SERVERS = "localhost:9092"
