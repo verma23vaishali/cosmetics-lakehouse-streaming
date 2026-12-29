@@ -89,7 +89,7 @@ cosmetics-lakehouse-streaming/
 │   ├── docker-compose.yml            # Kafka, Zookeeper, Spark, Airflow
 │   └── Dockerfile
 ├── data/raw_sample/                  # 225K-row sample (Dec 1-4 2019) shipped with the repo
-├── tests/                            # 29 pytest unit tests
+├── tests/                            # 38 unit tests + 2 Delta Lake tests
 ├── reports/
 │   ├── generate_eda_report.py
 │   ├── eda_report.md
@@ -160,8 +160,19 @@ docker compose -f docker/docker-compose.yml up -d airflow-webserver
 pytest tests/ -v
 ```
 
-29 unit tests across the DQ gate, session feature engineering, anomaly
-detection, Gold aggregation, and Kafka producer payload shape.
+38 unit tests across Bronze ingestion, the DQ gate, session feature
+engineering, anomaly detection, Gold aggregation, and Kafka producer payload
+shape.
+
+Two more tests need the Delta package from Maven Central, so they are skipped
+by default and run as their own CI job:
+
+```bash
+LAKEHOUSE_FORMAT=delta pytest tests/test_delta_bronze.py -v
+```
+
+They check that a retried streaming batch is written only once, and that the
+stream can append to a table created by the batch backfill.
 
 ## Docker
 
