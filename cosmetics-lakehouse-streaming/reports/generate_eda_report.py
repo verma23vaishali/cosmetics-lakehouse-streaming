@@ -146,7 +146,14 @@ def main():
     total_scorable = len(scorable)
     total_flagged = int(scorable["is_anomalous"].sum())
     total_high_conf = int(scorable["high_confidence_anomaly"].sum())
-    cat_null_pct = round(100 - (category_rev["revenue"].sum() > 0) * 0, 2)  # placeholder unused
+    category_pct = silver["category_l1"].notna().mean() * 100
+    brand_pct = silver["brand"].notna().mean() * 100
+
+    # Data quality counts come from this run's own output, never typed in by hand.
+    total_bronze = len(load("data/bronze/events"))
+    reasons = load("data/quarantine/events")["dq_failure_reasons"].str.split(",")
+    duplicate_rows = int(reasons.apply(lambda r: "duplicate_row" in r).sum())
+    missing_session_rows = int(reasons.apply(lambda r: "missing_user_session" in r).sum())
 
     report = f"""# EDA Report — Cosmetics Shop Event Lakehouse
 
@@ -173,11 +180,11 @@ multiple product variants/shades) is high relative to checkout.
 ![Top categories](figures/top_categories_revenue.png)
 ![Top brands](figures/top_brands_revenue.png)
 
-**Data quality finding:** only about 1.8% of Silver events carry a
+**Data quality finding:** only about {category_pct:.1f}% of Silver events carry a
 non-null `category_code` — the vast majority of catalog rows in this
 dataset were never tagged with a category. Category-level revenue tables
 in Gold are therefore a coverage sample, not a full picture of category
-performance; `brand` (present on ~57% of events) is the more reliable
+performance; `brand` (present on ~{brand_pct:.0f}% of events) is the more reliable
 cut for business reporting from this source and is the primary lens used
 in the Gold layer's `brand_revenue` table.
 
@@ -207,8 +214,8 @@ they're counted in funnel/conversion metrics.
 
 ## Data quality summary
 
-The DQ gate quarantined **24,413 exact-duplicate rows (5.4% of Bronze)**
-and 118 rows missing `user_session` before promoting data to Silver.
+The DQ gate quarantined **{duplicate_rows:,} exact-duplicate rows ({duplicate_rows/total_bronze*100:.1f}% of Bronze)**
+and {missing_session_rows:,} rows missing `user_session` before promoting data to Silver.
 Duplicate volume at this rate is consistent with at-least-once delivery
 retries from a tracking pixel rather than a one-off ingestion bug, which
 is why the gate treats duplication as a standing rule rather than a

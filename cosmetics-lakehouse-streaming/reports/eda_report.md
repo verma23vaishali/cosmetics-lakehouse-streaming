@@ -1,7 +1,7 @@
 # EDA Report — Cosmetics Shop Event Lakehouse
 
 Auto-generated from the Gold-layer output of a pipeline run against a
-425,482-row sample (Dec 1–4, 2019) of the Kaggle
+222,631-row sample (Dec 1–4, 2019) of the Kaggle
 "E-Commerce Events History in Cosmetics Shop" dataset.
 
 ## Funnel overview
@@ -23,7 +23,7 @@ multiple product variants/shades) is high relative to checkout.
 ![Top categories](figures/top_categories_revenue.png)
 ![Top brands](figures/top_brands_revenue.png)
 
-**Data quality finding:** only about 1.8% of Silver events carry a
+**Data quality finding:** only about 1.7% of Silver events carry a
 non-null `category_code` — the vast majority of catalog rows in this
 dataset were never tagged with a category. Category-level revenue tables
 in Gold are therefore a coverage sample, not a full picture of category
@@ -45,20 +45,20 @@ methods like IQR degenerate on single-event sessions.
 
 ![Session anomalies](figures/session_anomalies.png)
 
-Of 103,071 total sessions, 24,534 had enough
-events (≥3) to be scored. Of those, 2,737
-(11.2%) were flagged by at least one of
+Of 65,957 total sessions, 16,006 had enough
+events (≥3) to be scored. Of those, 1,950
+(12.2%) were flagged by at least one of
 the two independent methods (IQR on event velocity/cart-to-view ratio, or
 distance-from-centroid in a K-Means clustering over six behavioral
-features), and 230 (0.9%)
+features), and 185 (1.2%)
 were flagged by **both** — the higher-confidence candidates for bot-like
 or otherwise non-human browsing behavior, worth a closer look before
 they're counted in funnel/conversion metrics.
 
 ## Data quality summary
 
-The DQ gate quarantined **24,413 exact-duplicate rows (5.4% of Bronze)**
-and 118 rows missing `user_session` before promoting data to Silver.
+The DQ gate quarantined **2,314 exact-duplicate rows (1.0% of Bronze)**
+and 57 rows missing `user_session` before promoting data to Silver.
 Duplicate volume at this rate is consistent with at-least-once delivery
 retries from a tracking pixel rather than a one-off ingestion bug, which
 is why the gate treats duplication as a standing rule rather than a
