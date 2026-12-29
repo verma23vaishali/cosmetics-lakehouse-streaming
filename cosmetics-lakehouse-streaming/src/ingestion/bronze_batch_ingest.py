@@ -9,8 +9,9 @@ Two situations use this path instead of the Kafka streaming consumer:
    once. Kafka only carries events going forward from when the producer
    starts.
 2. This repo's local/CI demo, where there's no broker running. The Bronze
-   *table* this writes is byte-for-byte the same shape the streaming
-   consumer (src/kafka_streaming/consumer_bronze_stream.py) produces, so
+   *table* this writes has the same columns and types the streaming
+   consumer (src/kafka_streaming/consumer_bronze_stream.py) produces
+   (both go through src/utils/schema.py::to_bronze_table), so
    everything downstream (Silver, DQ, features, Gold) is identical either
    way -- only how rows *arrive* in Bronze differs.
 
@@ -29,7 +30,17 @@ import glob
 from pyspark.sql.functions import current_timestamp, input_file_name, lit
 
 from src.utils.spark_session import get_spark
-from src.utils.schema import BRONZE_EVENT_SCHEMA, BRONZE_PATH, TABLE_FORMAT
+from src.utils.schema import (
+    BRONZE_EVENT_SCHEMA,
+    BRONZE_PATH,
+    TABLE_FORMAT,
+    to_bronze_table,
+)
+
+
+def find_backfill_files(ds: str, input_dir: str = "data/raw_sample") -> list:
+    """Batch export files whose name contains the run date (yyyy-MM-dd); may be empty."""
+    return sorted(glob.glob(f"{input_dir}/events_batch_*{ds}*.csv"))
 
 
 def ingest(input_glob: str, mode: str = "append") -> int:
@@ -45,10 +56,10 @@ def ingest(input_glob: str, mode: str = "append") -> int:
         .schema(BRONZE_EVENT_SCHEMA)
         .csv(files)
         .withColumn("source_file", input_file_name())
-        .withColumn("produced_at", lit(None).cast("string"))
         .withColumn("ingest_ts", current_timestamp())
         .withColumn("batch_id", lit(-1))  # -1 marks batch/backfill-origin rows
     )
+    df = to_bronze_table(df)
 
     row_count = df.count()
     df.write.format(TABLE_FORMAT).mode(mode).save(BRONZE_PATH)

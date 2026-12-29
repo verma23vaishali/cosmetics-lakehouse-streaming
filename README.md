@@ -14,7 +14,7 @@ A Bronze/Silver/Gold lakehouse for e-commerce clickstream events, built with Kaf
 | Duplicate rows quarantined | 2,314 (1.0%) |
 | Sessions scored | 16,006 of 65,957 (3+ events) |
 | Sessions flagged as anomalous | 1,950 (12.2% of scored sessions) |
-| Unit tests | 29 |
+| Unit tests | 38, plus 2 Delta Lake tests |
 
 See the [analysis report](cosmetics-lakehouse-streaming/reports/eda_report.md) for charts and findings.
 
