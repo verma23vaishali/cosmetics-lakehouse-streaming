@@ -8,7 +8,7 @@ schedule: data-quality gate -> Silver -> feature engineering -> anomaly
 detection -> Gold, plus a historical backfill path for days that were loaded
 before the streaming consumer existed.
 
-    backfill_bronze_if_needed (batch CSV loads, skipped once streaming is live)
+    backfill_bronze_if_needed (batch CSV load; skipped when no file has the run date)
                 |
                 v
          silver_transform  (DQ gate embedded; quarantines bad rows)
@@ -28,9 +28,9 @@ signal something upstream broke, not just normal data mess.
 from datetime import datetime, timedelta
 
 from airflow import DAG
-from airflow.operators.python import PythonOperator, BranchPythonOperator
+from airflow.operators.python import PythonOperator
 from airflow.operators.empty import EmptyOperator
-from airflow.exceptions import AirflowFailException
+from airflow.exceptions import AirflowFailException, AirflowSkipException
 
 DQ_FAILURE_THRESHOLD = 0.15  # fail the run if >15% of a day's Bronze rows quarantine
 
@@ -43,10 +43,14 @@ default_args = {
 
 
 def _task_ingest_bronze_backfill(**context):
-    from src.ingestion.bronze_batch_ingest import ingest
+    from src.ingestion.bronze_batch_ingest import find_backfill_files, ingest
 
     ds = context["ds"]
-    return ingest(input_glob=f"data/raw_sample/events_batch_*{ds}*.csv", mode="append")
+    files = find_backfill_files(ds)
+    if not files:
+        # Normal once streaming is live: there is nothing to backfill.
+        raise AirflowSkipException(f"No batch export file for {ds}")
+    return sum(ingest(input_glob=f, mode="append") for f in files)
 
 
 def _task_silver_transform(**context):
@@ -102,6 +106,8 @@ with DAG(
     silver_transform = PythonOperator(
         task_id="silver_transform_with_dq_gate",
         python_callable=_task_silver_transform,
+        # Run when the backfill succeeded or was skipped, but not if it failed.
+        trigger_rule="none_failed",
     )
 
     session_features = PythonOperator(
